@@ -1,35 +1,89 @@
-import json, sys
+import json
+import sys
 from datetime import date
 from pathlib import Path
 
-config = json.loads(Path("dossiers.json").read_text(encoding="utf-8"))
-etat = json.loads(Path("etat.json").read_text(encoding="utf-8"))
-aujourdhui = date.fromisoformat(
-    sys.argv[1] if len(sys.argv) > 1 else config["date_du_jour_simulee"])
-regles = config["regles_relance"]
-sortie = Path("brouillons")
-sortie.mkdir(exist_ok=True)
+DRAFTS_DIR = Path("brouillons")
+APPROVED_DIR = Path("valides")
 
-v = Path("validations.json")
-for x in json.loads(v.read_text(encoding="utf-8")) if v.exists() else []:
-    if x["dossier"]:
-        etat[x["dossier"]].append(x["piece"])
-for ancien in sortie.glob("*.txt"):
-    ancien.unlink()
 
-for d in config["dossiers"]:
-    numero = d["dossier"]
-    manquantes = [p for p in d["pieces_demandees"] if p not in etat[numero]]
-    jours = (aujourdhui - date.fromisoformat(d["date_demande"])).days
-    if not manquantes or jours < regles["relance_1_jours"]:
-        continue
-    rang = 2 if jours >= regles["relance_2_jours"] else 1
-    if Path("valides", f"{numero}_relance{rang}.txt").exists():
-        continue
-    liste = "\n".join("- " + p.replace("_", " ") for p in manquantes)
-    texte = (f"À : {d['email']}\n"
-             f"Objet : Relance {rang} - dossier {numero}\n\n"
-             f"Bonjour,\n\nSauf erreur de notre part, il nous manque :\n{liste}\n\n"
-             f"Merci de nous les transmettre.\nCordialement \n\n{config['cabinet']}\n")
-    (sortie / f"{numero}_relance{rang}.txt").write_text(texte, encoding="utf-8")
-    print(numero, f"J+{jours} : brouillon relance {rang}")
+def load_json(filename, default=None):
+    """Lit un fichier JSON ; renvoie la valeur par défaut s'il n'existe pas"""
+    path = Path(filename)
+    if not path.exists() and default is not None:
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def get_today(config):
+    """La date passée en argument est prioritaire sur la date simulée"""
+    value = sys.argv[1] if len(sys.argv) > 1 else config["date_du_jour_simulee"]
+    return date.fromisoformat(value)
+
+
+def apply_validations(received, validations):
+    """Ajoute les pièces rattachées à la main par l'assistante"""
+    for item in validations:
+        if item["dossier"]:
+            received.setdefault(item["dossier"], []).append(item["piece"])
+
+
+def clear_drafts():
+    """Supprime les anciens brouillons, qui peuvent être périmés"""
+    DRAFTS_DIR.mkdir(exist_ok=True)
+    for old_draft in DRAFTS_DIR.glob("*.txt"):
+        old_draft.unlink()
+
+
+def get_missing_documents(case, received):
+    """Trouver les pièces demandées qui ne sont pas encore reçues."""
+    have = received.get(case["dossier"], [])
+    return [doc for doc in case["pieces_demandees"] if doc not in have]
+
+
+def get_reminder_level(days, rules):
+    """Déterminer le niveau de relance."""
+    if days >= rules["relance_2_jours"]:
+        return 2
+    if days >= rules["relance_1_jours"]:
+        return 1
+    return 0
+
+
+def build_draft(case, missing, level, firm_name):
+    """Construire le contenu du brouillon de relance."""
+
+    doc_list = "\n".join("- " + doc.replace("_", " ") for doc in missing)
+    return (
+        f"À : {case['email']}\n"
+        f"Objet : Relance {level} - dossier {case['dossier']}\n\n"
+        f"Bonjour,\n\nSauf erreur de notre part, il nous manque :\n{doc_list}\n\n"
+        f"Merci de nous les transmettre.\nCordialement,\n\n{firm_name}\n"
+    )
+
+
+def main():
+    config = load_json("dossiers.json")
+    received = load_json("etat.json")
+    apply_validations(received, load_json("validations.json", default=[]))
+    today = get_today(config)
+    clear_drafts()
+
+    for case in config["dossiers"]:
+        missing = get_missing_documents(case, received)
+        days = (today - date.fromisoformat(case["date_demande"])).days
+        level = get_reminder_level(days, config["regles_relance"])
+        if not missing or level == 0:
+            continue
+
+        filename = f"{case['dossier']}_relance{level}.txt"
+        if (APPROVED_DIR / filename).exists():
+            continue
+
+        draft = build_draft(case, missing, level, config["cabinet"])
+        (DRAFTS_DIR / filename).write_text(draft, encoding="utf-8")
+        print(case["dossier"], f"D+{days}: reminder {level} drafted")
+
+
+if __name__ == "__main__":
+    main()
