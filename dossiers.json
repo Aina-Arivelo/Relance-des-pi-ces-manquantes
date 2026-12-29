@@ -1,0 +1,63 @@
+{
+  "cabinet": "Cabinet Durand Avocats (fictif)",
+  "date_du_jour_simulee": "2026-12-18",
+  "regles_relance": {
+    "relance_1_jours": 7,
+    "relance_2_jours": 15
+  },
+  "dossiers": [
+    {
+      "dossier": "2026-114",
+      "client": "Claire Fontaine",
+      "email": "claire.fontaine@exemple.test",
+      "objet": "Divorce par consentement mutuel",
+      "date_demande": "2026-12-01",
+      "pieces_demandees": [
+        "carte_identite",
+        "acte_mariage",
+        "avis_imposition",
+        "bulletin_salaire",
+        "justificatif_domicile"
+      ]
+    },
+    {
+      "dossier": "2026-121",
+      "client": "Marc Lefebvre",
+      "email": "marc.lefebvre@exemple.test",
+      "objet": "Litige prud'homal",
+      "date_demande": "2026-12-02",
+      "pieces_demandees": [
+        "carte_identite",
+        "contrat_travail",
+        "bulletin_salaire",
+        "lettre_licenciement"
+      ]
+    },
+    {
+      "dossier": "2026-127",
+      "client": "SCI Les Tilleuls (gérante : Inès Bernard)",
+      "email": "ines.bernard@exemple.test",
+      "objet": "Recouvrement de loyers impayés",
+      "date_demande": "2026-12-08",
+      "pieces_demandees": [
+        "kbis",
+        "bail",
+        "decompte_loyers",
+        "mise_en_demeure"
+      ]
+    },
+    {
+      "dossier": "2026-130",
+      "client": "Paul Garnier",
+      "email": "paul.garnier@exemple.test",
+      "objet": "Succession",
+      "date_demande": "2026-12-14",
+      "pieces_demandees": [
+        "carte_identite",
+        "acte_deces",
+        "livret_famille",
+        "rib"
+      ]
+    }
+  ]
+}
