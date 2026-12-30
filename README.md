@@ -96,9 +96,10 @@ rm -rf etat.json a_verifier.json validations.json brouillons valides
 
 ## Avec plus de temps
 
-1. Vérifier le nom sur chaque pièce (avec les cas du gérant et du défunt).
+1. Mise à jour automatique si le client envoie les pièces manquantes.
 2. Ajouter des tests automatiques à partir d'un tableau des résultats attendus.
 3. Ajouter un OCR pour les scans.
-4. Remplacer les fichiers JSON par SQLite, avec un identifiant stable par pièce et un historique.
+4. Remplacer les fichiers JSON par une base de données SQL, avec un identifiant stable par pièce et un historique.
 5. Contrôler les dates de validité.
 6. Ajouter l'authentification et la protection des données, indispensables avant tout usage réel.
+7. Ajouter une section d'importation de Mail sur l'interface.

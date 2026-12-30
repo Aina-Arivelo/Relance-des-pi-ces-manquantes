@@ -86,12 +86,21 @@ def send_email(draft):
         server.send_message(message)
 
 
-def show_drafts():
-    """affiche les brouillons modifiables, envoie celui que l'assistante valide et le marque comme traité."""
+
+def show_drafts(config, today):
+    """Affiche les brouillons, envoie celui que l'assistante valide et le marque comme traité."""
     st.header("Brouillons de relance")
+    cases = {case["dossier"]: case for case in config["dossiers"]}
+
     for path in sorted(DRAFTS_DIR.glob("*.txt")):
+        # Nom du fichier : <dossier>_relance<rang>.txt
+        number = path.stem.split("_")[0]
+        requested = date.fromisoformat(cases[number]["date_demande"])
+        days = (today - requested).days
+        st.info(f"J+{days} : {days} jours depuis la demande du {requested:%d/%m/%Y}")
+
         draft = st.text_area(path.name, path.read_text(encoding="utf-8"), height=220, key=path.name)
-        if st.button("Valider et envoyer (test)", key="send_" + path.name):
+        if st.button("Valider et envoyer", key="send_" + path.name):
             try:
                 send_email(draft)
             except OSError:
@@ -113,8 +122,7 @@ def main():
     validations = load_json(VALIDATIONS_FILE, default=[])
     show_review_queue(config, validations)
     show_cases(config, load_json("etat.json", default={}), validations)
-    show_drafts()
-
+    show_drafts(config, today)
 
 if __name__ == "__main__":
     main()
